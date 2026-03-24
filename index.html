@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>株シグナル</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="header">
+  <h1>📈 株シグナル</h1>
+  <div class="status">--:--:--</div>
+</div>
+
+<!-- 買いシグナル -->
+<div id="tab-buy" class="tab-content active">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h2 style="font-size:15px">BUYシグナル</h2>
+    <button class="btn btn-secondary" style="width:auto;padding:6px 12px;font-size:12px" onclick="loadBuySignals()">更新</button>
+  </div>
+  <div id="buy-list"><div class="loading"><div class="spinner"></div>読み込み中...</div></div>
+</div>
+
+<!-- 保有中 -->
+<div id="tab-holding" class="tab-content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h2 style="font-size:15px">保有中</h2>
+    <button class="btn btn-secondary" style="width:auto;padding:6px 12px;font-size:12px" onclick="loadHolding()">更新</button>
+  </div>
+  <div id="holding-list"></div>
+</div>
+
+<!-- チャート -->
+<div id="tab-chart" class="tab-content">
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <input id="chart-code-input" class="form-input" placeholder="銘柄コード (例: 7203)" style="flex:1">
+    <button class="btn btn-primary" style="width:auto;padding:0 16px" onclick="searchChart()">検索</button>
+  </div>
+  <div id="chart-container">
+    <div class="loading"><p>銘柄コードを入力してください</p></div>
+  </div>
+</div>
+
+<!-- 取引履歴 -->
+<div id="tab-history" class="tab-content">
+  <h2 style="font-size:15px;margin-bottom:10px">取引履歴</h2>
+  <div id="history-list"></div>
+</div>
+
+<!-- 設定 -->
+<div id="tab-settings" class="tab-content">
+  <h2 style="font-size:15px;margin-bottom:12px">設定</h2>
+
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:10px">学習状態</div>
+    <div id="learn-status"><div class="loading"><div class="spinner"></div></div></div>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="startLearn()">学習開始</button>
+  </div>
+
+  <div class="card" style="margin-top:8px">
+    <div style="font-weight:700;margin-bottom:10px">シグナル更新</div>
+    <button id="refresh-btn" class="btn btn-secondary" onclick="refreshSignals()">今すぐ更新</button>
+    <div id="refresh-status"></div>
+  </div>
+
+  <div class="card" style="margin-top:8px">
+    <div class="setting-row">
+      <span class="setting-label">損切りライン</span>
+      <span class="setting-value">-8%</span>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">最大保有日数</span>
+      <span class="setting-value">60日</span>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">BUY閾値</span>
+      <span class="setting-value">60点</span>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">SELL閾値</span>
+      <span class="setting-value">40点</span>
+    </div>
+    <div class="setting-row" style="border-bottom:none">
+      <span class="setting-label">対象銘柄数</span>
+      <span class="setting-value">TOPIX Core30</span>
+    </div>
+  </div>
+</div>
+
+<!-- タブバー -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="buy" onclick="showTab('buy')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+    </svg>
+    買い
+  </button>
+  <button class="tab-btn" data-tab="holding" onclick="showTab('holding')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+    </svg>
+    保有
+  </button>
+  <button class="tab-btn" data-tab="chart" onclick="showTab('chart')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    チャート
+  </button>
+  <button class="tab-btn" data-tab="history" onclick="showTab('history')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+    </svg>
+    履歴
+  </button>
+  <button class="tab-btn" data-tab="settings" onclick="showTab('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+    </svg>
+    設定
+  </button>
+</div>
+
+</body>
+</html>
